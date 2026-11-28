@@ -1,0 +1,56 @@
+name: Build Rutin APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare web directory
+        run: |
+          mkdir -p www
+          if [ -f "Rutin.html" ]; then
+            cp Rutin.html www/index.html
+          elif [ -f "index.html" ]; then
+            cp index.html www/index.html
+          else
+            echo "Hata: Rutin.html veya index.html bulunamadi."
+            exit 1
+          fi
+
+      - name: Initialize Capacitor and add Android
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Rutin" "com.rutin.app" --web-dir=www
+          npx cap add android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rutin-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
